@@ -8,6 +8,10 @@ Come funziona: un configuratore guidato chiede tipo di evento, numero di ospiti 
 
 Esempio: compleanno con 80 ospiti (64 bevono alcolici), 5 cocktail, un analcolico, 2 amari e birra: 221 cocktail, 56 analcolici, 74 shot, 28 kg di ghiaccio, 277 bicchieri da cocktail, totale stimato 452,50 euro (circa 5,66 euro a persona).
 
+## Per agenti AI (MCP)
+
+Barman PRO e' anche un server MCP pubblico, senza autenticazione: https://barmanpro.raccasamuele.it/mcp (Streamable HTTP). Strumenti: `calcola_lista` (lista della spesa e budget per ospiti e menu, con un link che apre l'evento nell'app), `cerca_ricette` (nomi esatti di cocktail, mocktail e shot) e `valori_predefiniti`. C'e' un limite al numero di richieste.
+
 ## Pagine
 
 - [App](https://barmanpro.raccasamuele.it/): il calcolatore

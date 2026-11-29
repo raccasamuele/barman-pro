@@ -106,4 +106,37 @@ test.describe('Presentazione', () => {
       await ctx.close();
     }
   });
+
+  test('spiega il connettore per Claude, con l\'indirizzo vero e un "Copia" che funziona', async ({ browser }) => {
+    const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+    const page = await ctx.newPage();
+    await page.goto('/presentazione');
+    const url = 'https://barmanpro.raccasamuele.it/mcp';
+    await expect(page.locator('#claude h2')).toHaveText('Chiedilo a Claude');
+    await expect(page.locator('#mcp-url')).toHaveText(url);
+    await page.locator('#claude [data-copia]').click();
+    await expect(page.locator('#claude [data-copia]')).toHaveText('Copiato');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+    // Lo stesso indirizzo che il Worker serve davvero, e che llms.txt annuncia agli agenti.
+    const worker = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.js'), 'utf8');
+    expect(worker).toContain("url.pathname === '/mcp'");
+    expect(fs.readFileSync(path.join(PUBLIC, 'llms.txt'), 'utf8')).toContain(url);
+    await ctx.close();
+  });
+
+  test('la chat d\'esempio mostra i numeri veri del calcolo', async ({ page }) => {
+    const { calcolaLista } = await import('../src/mcp.js');
+    const r = calcolaLista({ ospiti: 50, cocktail: { Spritz: 3, Negroni: 2 } });
+    await page.goto('/presentazione');
+    const tot = await page.locator('.scheda-mcp .riga.tot .e').textContent();
+    expect(parseFloat(tot.replace(/[^\d,]/g, '').replace(',', '.'))).toBe(r.totale);
+    const righe = r.gruppi.flatMap((g) => g.righe);
+    for (const voce of ['Aperol', 'Prosecco', 'Bitter Campari', 'Ghiaccio a cubi']) {
+      const atteso = righe.find((x) => x.voce === voce);
+      const riga = page.locator('.scheda-mcp .riga', { hasText: voce });
+      await expect(riga.locator('.q')).toHaveText(atteso.dettaglio || atteso.quantita);
+      const euro = parseFloat((await riga.locator('.e').textContent()).replace(/[^\d,]/g, '').replace(',', '.'));
+      expect(euro, voce).toBe(atteso.costo);
+    }
+  });
 });
