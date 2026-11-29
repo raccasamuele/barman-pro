@@ -7244,24 +7244,10 @@ Annulla = ` + T('backupUnisci'));
            sceglie il formato che avanza meno (3 L -> 3 x 1 L, 3,5 L -> 5 x 0,7 L).
            Al supermercato il formato puo' essere un altro, per questo i litri
            non spariscono. */
-        const BP_FORMATO_BT = {
-            'Aperol': 1, 'Bitter Campari': 1, 'Vermouth Rosso': 1, 'Vermouth Secco': 1,
-            'Prosecco': 0.75, 'Champagne': 0.75, 'Vino Bianco': 0.75, 'Porto Rosso': 0.75, 'Lillet Blanc': 0.75,
-            'Birra Chiara': 0.33
-        };
         function bpSuggerimentoBottiglie(r) {
-            if (!r || r.gruppo !== 'alcolici' || r.baseUnit !== 'ml' || !(r.roundedPurchaseQty > 0)) return '';
-            const litri = r.roundedPurchaseQty / 1000;
-            const formati = BP_FORMATO_BT[r.ingrediente] ? [BP_FORMATO_BT[r.ingrediente]] : [0.7, 1];
-            let meglio = null;
-            formati.forEach(f => {
-                const n = Math.ceil(litri / f - 1e-9);
-                const avanzo = Math.round((n * f - litri) * 1000);
-                if (!meglio || avanzo < meglio.avanzo || (avanzo === meglio.avanzo && n < meglio.n)) meglio = { n, f, avanzo };
-            });
-            // "1 L · 1 × 1 L" non dice niente di nuovo: una bottiglia esatta basta il litro.
-            if (meglio.n === 1 && meglio.avanzo === 0) return '';
-            return meglio.n + ' × ' + bpNumero(meglio.f, 2) + ' L';
+            if (!r || r.gruppo !== 'alcolici') return '';
+            const b = BarmanMotore.bottiglie(r);   // motore.js
+            return b ? b.n + ' × ' + bpNumero(b.formato, 2) + ' L' : '';
         }
 
         /* La quantita' che si legge sul foglio e' quella d'acquisto, non il

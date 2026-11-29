@@ -481,6 +481,35 @@
             return q;
         }
 
+        /* Litri E bottiglie: i litri restano il dato vero, accanto c'e' quante
+           bottiglie servono. I distillati si trovano da 0,7 e da 1 L: si
+           sceglie il formato che avanza meno (3 L -> 3 x 1 L, 3,5 L -> 5 x 0,7 L).
+           Al supermercato il formato puo' essere un altro, per questo i litri
+           non spariscono. */
+        const BP_FORMATO_BT = {
+            'Aperol': 1, 'Bitter Campari': 1, 'Vermouth Rosso': 1, 'Vermouth Secco': 1,
+            'Prosecco': 0.75, 'Champagne': 0.75, 'Vino Bianco': 0.75, 'Porto Rosso': 0.75, 'Lillet Blanc': 0.75,
+            'Birra Chiara': 0.33
+        };
+
+        /* Quante bottiglie per una riga in ml: { n, formato } in litri, oppure
+           null quando non c'e' niente da aggiungere ai litri (una bottiglia
+           esatta, una riga vuota, un'unita' che non e' liquida). */
+        function bpBottiglie(r) {
+            if (!r || r.baseUnit !== 'ml' || !(r.roundedPurchaseQty > 0)) return null;
+            const litri = r.roundedPurchaseQty / 1000;
+            const formati = BP_FORMATO_BT[r.ingrediente] ? [BP_FORMATO_BT[r.ingrediente]] : [0.7, 1];
+            let meglio = null;
+            formati.forEach(f => {
+                const n = Math.ceil(litri / f - 1e-9);
+                const avanzo = Math.round((n * f - litri) * 1000);
+                if (!meglio || avanzo < meglio.avanzo || (avanzo === meglio.avanzo && n < meglio.n)) meglio = { n, f, avanzo };
+            });
+            // "1 L · 1 × 1 L" non dice niente di nuovo: una bottiglia esatta basta il litro.
+            if (meglio.n === 1 && meglio.avanzo === 0) return null;
+            return { n: meglio.n, formato: meglio.f };
+        }
+
         function calcolaModello(p, ctx) {
             /* Le ricette vive dell'app (con quelle aggiunte o modificate
                dall'utente) arrivano da chi chiama; senza, valgono le IBA del file. */
@@ -711,7 +740,7 @@
 
         const BarmanMotore = {
             versione: 1,
-            dati: { aliasIngredienti, prezziBase, indiciGeo, BP_DOSI_FESTA, BP_AMARI_DEFAULT, garnishMap },
+            dati: { aliasIngredienti, prezziBase, indiciGeo, BP_DOSI_FESTA, BP_AMARI_DEFAULT, garnishMap, BP_FORMATO_BT },
             /* Una copia profonda: l'app la modifica (ricette dell'utente). */
             ricetteIniziali: () => JSON.parse(JSON.stringify(RICETTE_IBA)),
             normalizzaIngrediente,
@@ -721,9 +750,13 @@
             litriArrotondati: bpLitriArrotondati,
             intero: BP_INTERO,
             quantitaRiga: bpQuantitaRiga,
+            bottiglie: bpBottiglie,
             calcolaModello
         };
 
+        /* Sempre sul global: e' cosi' che lo trovano il browser, Node e il
+           Worker (che lo importa per il server MCP, e il bundler lo avvolge
+           come CommonJS: senza questa riga lo vedrebbe solo module.exports). */
+        root.BarmanMotore = BarmanMotore;
         if (typeof module !== 'undefined' && module.exports) module.exports = BarmanMotore;
-        else root.BarmanMotore = BarmanMotore;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

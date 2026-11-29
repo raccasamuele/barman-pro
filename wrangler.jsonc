@@ -8,8 +8,9 @@
     //   possono finire online per distrazione — per questo qui non serve
     //   nessun .assetsignore.
     //
-    //   main (src/index.js) fa solo il rimando dal vecchio indirizzo
-    //   workers.dev: tutto il resto sono i file di public/.
+    //   main (src/index.js) fa il rimando dal vecchio indirizzo
+    //   workers.dev e serve il server MCP a /mcp (src/mcp.js), che importa
+    //   public/motore.js: tutto il resto sono i file di public/.
     //
     //   ⚠️ NON usare `wrangler deploy` per validare una modifica: questo
     //      Worker è quello servito agli utenti. Prima si carica una
