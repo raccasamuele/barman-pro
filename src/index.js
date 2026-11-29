@@ -36,7 +36,7 @@ export default {
            funzionare. I link che restituisce puntano comunque al nuovo, tranne
            sulle anteprime, dove portano all'anteprima stessa. */
         if (url.pathname === '/mcp') {
-            return gestisciMcp(request, url.hostname === VECCHIO ? NUOVO : url.origin);
+            return gestisciMcp(request, url.hostname === VECCHIO ? NUOVO : url.origin, env);
         }
         if (url.hostname !== VECCHIO) return env.ASSETS.fetch(request);
         if (url.pathname === '/sw.js') {

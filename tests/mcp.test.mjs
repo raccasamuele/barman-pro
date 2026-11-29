@@ -133,6 +133,45 @@ test('HTTP: POST risponde in JSON, una notifica riceve 202, GET 405', async () =
   assert.equal((await rotto.json()).error.code, -32700);
 });
 
+test('HTTP: corpo troppo grande 413, lotto troppo lungo 400', async () => {
+  const grosso = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping', params: { x: 'a'.repeat(40 * 1024) } });
+  const r = await gestisciMcp(new Request('https://x/mcp', { method: 'POST', body: grosso }));
+  assert.equal(r.status, 413);
+  /* Anche senza Content-Length (corpo in streaming) si ferma al tetto. */
+  const flusso = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(grosso)); c.close(); } });
+  const r2 = await gestisciMcp(new Request('https://x/mcp', { method: 'POST', body: flusso, duplex: 'half' }));
+  assert.equal(r2.status, 413);
+  const lotto = Array.from({ length: 11 }, (_, i) => ({ jsonrpc: '2.0', id: i, method: 'ping' }));
+  const r3 = await gestisciMcp(new Request('https://x/mcp', { method: 'POST', body: JSON.stringify(lotto) }));
+  assert.equal(r3.status, 400);
+});
+
+test('un menu con troppe voci e\' un errore per il modello, non un calcolo lungo', () => {
+  const shot = Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['Shot ' + i, 1]));
+  const r = chiama('calcola_lista', { ospiti: 10, shot });
+  assert.equal(r.isError, true);
+  assert.match(r.content[0].text, /al massimo 60 voci/);
+});
+
+test('rate limit: 429 con Retry-After quando un binding dice no, passa se il binding si rompe', async () => {
+  const req = () => new Request('https://x/mcp', {
+    method: 'POST', headers: { 'CF-Connecting-IP': '203.0.113.9' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+  });
+  const chiavi = [];
+  const si = { limit: async ({ key }) => { chiavi.push(key); return { success: true }; } };
+  const no = { limit: async () => ({ success: false }) };
+  const rotto = { limit: async () => { throw new Error('giu'); } };
+
+  assert.equal((await gestisciMcp(req(), undefined, { MCP_LIMITE_IP: si, MCP_LIMITE_TUTTI: si })).status, 200);
+  assert.deepEqual(chiavi, ['ip:203.0.113.9', 'tutti']);
+  const r = await gestisciMcp(req(), undefined, { MCP_LIMITE_IP: no, MCP_LIMITE_TUTTI: si });
+  assert.equal(r.status, 429);
+  assert.equal(r.headers.get('Retry-After'), '60');
+  assert.equal((await gestisciMcp(req(), undefined, { MCP_LIMITE_IP: si, MCP_LIMITE_TUTTI: no })).status, 429);
+  assert.equal((await gestisciMcp(req(), undefined, { MCP_LIMITE_IP: rotto })).status, 200);
+});
+
 test('gli schemi degli strumenti sono JSON Schema validi per un client', () => {
   for (const s of strumenti()) {
     assert.equal(s.inputSchema.type, 'object');
