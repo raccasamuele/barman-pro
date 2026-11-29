@@ -128,3 +128,40 @@ test('un errore dello strumento si legge nella scheda', async ({ page }) => {
   await expect(f.locator('#attesa')).toHaveText(/Negronii/);
   await expect(f.locator('#lista')).toBeHidden();
 });
+
+/* Il percorso vero: il link arriva nell'indirizzo, l'app parte da zero e
+   deve finire sulla lista. Il test qui sopra chiama bpChiediApriLink ad app
+   gia' avviata, e cosi' non vedeva che l'avvio, subito dopo aver aperto il
+   link, riportava tutti alla Home. */
+async function apriDaIndirizzo(page, link, { bozza } = {}) {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await page.addInitScript(({ bozza }) => {
+    if (sessionStorage.getItem('seminato')) return;
+    sessionStorage.setItem('seminato', '1');
+    localStorage.setItem('bp_onboarded', '1');
+    localStorage.setItem('bp_settings', JSON.stringify({ lingua: 'it' }));
+    if (bozza) localStorage.setItem('barmanProState_v8', JSON.stringify(bozza));
+  }, { bozza });
+  page.on('dialog', (d) => d.accept());
+  await page.goto('/index.html#e=' + link.split('#e=')[1], { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.calcolaSpesa === 'function');
+  await page.waitForTimeout(600);
+}
+
+test('aperto dall\'indirizzo, il link porta alla lista dell\'evento, non alla Home', async ({ page }) => {
+  const r = calcolaLista(ARGOMENTI, 'http://127.0.0.1:8099');
+  await apriDaIndirizzo(page, r.link);
+
+  const app = await page.evaluate(() => ({
+    rotta: bpRottaCorrente(),
+    nome: bpCfgNomeEvento,
+    ospiti: document.getElementById('ospiti').value,
+    drink: Object.keys(menuSerataDrink).length,
+  }));
+  expect(app.rotta, 'dopo il link l\'app e\' tornata alla Home').toBe('evento');
+  expect(app.nome).toBe('Laurea di Marta');
+  expect(app.ospiti).toBe('70');
+  expect(app.drink).toBe(3);
+  await expect(page.locator('#budget-amount')).toBeVisible();
+  expect(toNumber(await page.locator('#budget-amount').textContent())).toBe(r.totale);
+});
