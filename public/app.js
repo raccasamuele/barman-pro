@@ -7540,9 +7540,6 @@ Annulla = ` + T('backupUnisci'));
             try { history.replaceState({ bpRotta: 'home' }, '', location.pathname + location.search); } catch(e) {}
             bpApplicaRotta('home', false);
             bpOsservaTastiera();
-            // Un link ricevuto si processa per ultimo, quando l'app e' in
-            // piedi: mai applicato in automatico, e mai prima di aver chiesto.
-            if (bpLinkInArrivo) { const l = bpLinkInArrivo; bpLinkInArrivo = null; bpChiediApriLink(l); }
             aggiornaPctBevitori();
             renderizzaMenu();
             cambiaLingua(linguaCorrente);
@@ -7550,6 +7547,15 @@ Annulla = ` + T('backupUnisci'));
 
             // All'avvio si entra nella HOME (hub). "Crea nuovo evento" mostrerà poi la scelta guidata/manuale.
             try { bpGoHome(); } catch(e){}
+
+            // Un link ricevuto si processa per ultimo, quando l'app e' in
+            // piedi: mai applicato in automatico, e mai prima di aver chiesto.
+            // DOPO l'ingresso nella Home, non prima: stava sopra, e la Home
+            // appena qui sopra riportava indietro chi aveva appena detto si',
+            // che si ritrovava fuori dalla lista dell'evento aperto (il link
+            // di "Apri in Barman PRO" del server MCP sembrava non aprire niente).
+            // Cosi' il link porta alla lista, e Indietro torna alla Home.
+            if (bpLinkInArrivo) { const l = bpLinkInArrivo; bpLinkInArrivo = null; bpChiediApriLink(l); }
 
             // Registrazione PWA + bottone "Installa app"
             registraServiceWorker();
