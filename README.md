@@ -31,22 +31,48 @@ Gratuito, senza account, senza pubblicità. Funziona offline.
 
 ## Come funziona, tecnicamente
 
-Niente account, niente backend, niente database. È una pagina web statica:
+Niente account e niente database. L'app è una pagina web statica:
 HTML, CSS e JavaScript, senza framework e senza librerie a runtime.
 
 Tutto quello che salvi resta nel `localStorage` del tuo dispositivo. Non
-esiste un server che possa vedere i tuoi eventi, perché non esiste un
-server: i file sono serviti staticamente da Cloudflare e basta.
+esiste un server che possa vedere i tuoi eventi: i file sono serviti
+staticamente da Cloudflare. L'unico codice lato server è il server MCP per
+gli agenti AI (qui sotto), che calcola e risponde senza salvare niente.
 
 ```
 public/           l'intero sito: è la sola cartella pubblicata
   index.html      markup
   app.css         design system e stili
-  app.js          logica, calcolo, traduzioni
+  motore.js       dati e calcolo, senza DOM: lo usano l'app e il server MCP
+  app.js          interfaccia, salvataggi, traduzioni
   sw.js           service worker (funzionamento offline)
-tests/            Playwright: golden del calcolo, UI, CSP, PWA
+src/              il Worker: rimando dal vecchio indirizzo e server MCP
+tests/            golden del calcolo, motore e MCP in Node, UI, CSP, PWA
 scripts/          controlli su traduzioni e residui
 ```
+
+## Agenti AI (MCP)
+
+Barman PRO è anche un server [MCP](https://modelcontextprotocol.io): un
+assistente come Claude può calcolare la lista della spesa di un evento e
+restituirti il link per aprirlo nell'app.
+
+```
+https://barmanpro.raccasamuele.it/mcp
+```
+
+In Claude: *Impostazioni → Connettori → Aggiungi connettore personalizzato*,
+con questo indirizzo. Non serve un account.
+
+| Strumento | Cosa fa |
+|---|---|
+| `calcola_lista` | lista della spesa e budget per ospiti e menu, con il link all'evento |
+| `cerca_ricette` | nomi esatti di cocktail, mocktail e shot, con gli ingredienti |
+| `valori_predefiniti` | valori usati se non li indichi, paesi e fasce di prezzo |
+
+Nelle app che supportano le MCP Apps (per esempio Claude desktop),
+`calcola_lista` mostra la lista in una scheda dentro la chat. Il calcolo è
+quello di `public/motore.js`, lo stesso file che usa l'app.
 
 ## Farlo girare in locale
 

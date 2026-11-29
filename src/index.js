@@ -3,9 +3,12 @@
  * resta acceso solo per rimandare li': risultati su Google, QR e link gia'
  * condivisi (il percorso e la query si conservano, il frammento lo tiene il browser).
  *
- * Qui il codice decide solo il rimando: tutto il resto sono i file di public/.
+ * Qui il codice decide il rimando e serve il server MCP a /mcp (src/mcp.js):
+ * tutto il resto sono i file di public/.
  * Le anteprime (staging-*, <id>-*) hanno un altro hostname e non vengono toccate.
  */
+import { gestisciMcp } from './mcp.js';
+
 const VECCHIO = 'barman-pro.raccasamuele2004.workers.dev';
 const NUOVO = 'https://barmanpro.raccasamuele.it';
 
@@ -28,6 +31,13 @@ self.addEventListener('activate', event => {
 export default {
     fetch(request, env) {
         const url = new URL(request.url);
+        /* Prima del rimando: un 301 a un POST lo trasformerebbe in GET, e un
+           agente gia' configurato sul vecchio indirizzo smetterebbe di
+           funzionare. I link che restituisce puntano comunque al nuovo, tranne
+           sulle anteprime, dove portano all'anteprima stessa. */
+        if (url.pathname === '/mcp') {
+            return gestisciMcp(request, url.hostname === VECCHIO ? NUOVO : url.origin);
+        }
         if (url.hostname !== VECCHIO) return env.ASSETS.fetch(request);
         if (url.pathname === '/sw.js') {
             return new Response(SW_ADDIO, {
