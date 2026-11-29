@@ -15,6 +15,26 @@
 
   var fermo = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ── "Copia" accanto all'indirizzo del connettore MCP ── */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copia]'), function (b) {
+    var testo = document.getElementById(b.getAttribute('data-copia'));
+    if (!testo) return;
+    var etichetta = b.textContent;
+    b.addEventListener('click', function () {
+      var fatto = function () {
+        b.textContent = 'Copiato';
+        setTimeout(function () { b.textContent = etichetta; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(testo.textContent.trim()).then(fatto, function () {});
+      } else {
+        // Senza API degli appunti: si seleziona l'indirizzo, e lo si copia a mano.
+        var r = document.createRange(); r.selectNodeContents(testo);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      }
+    });
+  });
+
   /* ── 80 pallini, 16 vuoti sparsi: chi non beve alcolici (come nel video) ── */
   var VUOTI = [3, 9, 14, 22, 27, 31, 38, 44, 49, 53, 58, 61, 67, 72, 76, 79];
   var pallini = document.getElementById('pallini');

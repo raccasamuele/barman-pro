@@ -66,7 +66,8 @@
             "Correzione per voce: togli quello che hai già o inserisci il tuo prezzo",
             "Lista da spuntare al supermercato e preventivo diviso per reparto",
             "Condivisione come testo o link e stampa in PDF",
-            "Sette lingue, funziona senza connessione, nessun account"
+            "Sette lingue, funziona senza connessione, nessun account",
+            "Connettore MCP per Claude e altri assistenti AI: la lista della spesa calcolata in chat"
           ]
         },
         {
@@ -90,6 +91,7 @@
             { "@type": "Question", "name": "Per una festa di 80 persone quanto si spende?", "acceptedAnswer": { "@type": "Answer", "text": "Nell'esempio del video, un compleanno con 80 ospiti di cui 64 bevono alcolici, con 5 cocktail, un analcolico, 2 amari e birra, Barman PRO calcola 221 cocktail, 56 analcolici, 74 shot e 28 kg di ghiaccio, per un totale di circa 452 euro, cioè circa 5,66 euro a persona. I prezzi sono stime e si possono cambiare voce per voce." } },
             { "@type": "Question", "name": "Funziona senza connessione?", "acceptedAnswer": { "@type": "Answer", "text": "Sì. Si installa sul telefono come un'app e funziona anche offline, per esempio al supermercato quando il telefono non prende." } },
             { "@type": "Question", "name": "Per chi è pensato?", "acceptedAnswer": { "@type": "Answer", "text": "Per chi organizza una festa privata, come un compleanno, una laurea o un matrimonio, e per chi lavora nel settore: barman, catering e organizzatori di eventi." } },
+            { "@type": "Question", "name": "Funziona con Claude o con altri assistenti AI?", "acceptedAnswer": { "@type": "Answer", "text": "Sì. Barman PRO è anche un connettore MCP: in Claude aggiungi un connettore personalizzato con l'indirizzo https://barmanpro.raccasamuele.it/mcp e chiedi in chat la lista della spesa per la tua festa. Il calcolo è lo stesso dell'app, è gratis e non serve un account. Per tenerlo veloce per tutti c'è un limite al numero di richieste." } },
             { "@type": "Question", "name": "In quali lingue è disponibile?", "acceptedAnswer": { "@type": "Answer", "text": "In sette lingue: italiano, inglese, spagnolo, francese, tedesco, portoghese e olandese. Si apre nella lingua del telefono." } }
           ]
         }
@@ -288,6 +290,46 @@ Totale € 452,50</div>
         </div>
     </section>
 
+    <section class="sez claude" id="claude" aria-labelledby="t-ai">
+        <div class="wrap">
+            <div class="sez-testa">
+                <h2 id="t-ai">Chiedilo a Claude</h2>
+                <p>Barman PRO funziona anche dentro Claude e gli altri assistenti AI che supportano i connettori MCP. Descrivi la festa a parole e ricevi la lista della spesa in chat, con lo stesso calcolo dell'app.</p>
+            </div>
+
+            <article class="card">
+                <div class="condividi">
+                    <div class="condividi-testo">
+                        <h3>Aggiungilo in un minuto</h3>
+                        <ol class="passi">
+                            <li><span>In Claude apri <b>Impostazioni</b>, poi <b>Connettori</b>, e scegli <b>Aggiungi connettore personalizzato</b>.</span></li>
+                            <li><span>Dagli un nome, per esempio Barman PRO, e incolla questo indirizzo:</span>
+                                <div class="indirizzo">
+                                    <code id="mcp-url">https://barmanpro.raccasamuele.it/mcp</code>
+                                    <button type="button" class="btn btn-pieno copia" data-copia="mcp-url">Copia</button>
+                                </div>
+                            </li>
+                            <li><span>Chiedi per esempio: <b>«Lista della spesa per 50 ospiti, con Spritz e Negroni»</b>.</span></li>
+                        </ol>
+                        <p>Nell'app desktop di Claude la lista compare in una scheda dentro la chat, con il pulsante per aprirla in Barman PRO e spuntarla al supermercato. Gratis e senza account, come l'app.</p>
+                    </div>
+                    <div class="chat vis" role="img" aria-label="Esempio: in Claude si chiede la lista della spesa per 50 ospiti con Spritz e Negroni, e la risposta mostra le bottiglie e un totale di 242 euro">
+                        <div class="domanda">Lista della spesa per 50 ospiti, con Spritz e Negroni</div>
+                        <div class="scheda-mcp">
+                            <div class="scheda-testa"><b>Lista della spesa</b><span>50 ospiti · 40 bevono alcol</span></div>
+                            <div class="riga"><span>Aperol</span><span class="q">5 × 1 L</span><span class="e">€ 67,50</span></div>
+                            <div class="riga"><span>Prosecco</span><span class="q">10 × 0,75 L</span><span class="e">€ 60,00</span></div>
+                            <div class="riga"><span>Bitter Campari</span><span class="q">2 × 1 L</span><span class="e">€ 29,00</span></div>
+                            <div class="riga"><span>Ghiaccio a cubi</span><span class="q">14 kg</span><span class="e">€ 21,00</span></div>
+                            <div class="riga tot"><span>Totale</span><span class="q"></span><span class="e">€ 242,00</span></div>
+                            <span class="apri-app">Apri in Barman PRO</span>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </section>
+
     <section class="sez" aria-labelledby="t-faq">
         <div class="wrap">
             <div class="sez-testa">
@@ -300,6 +342,7 @@ Totale € 452,50</div>
                 <details><summary>Per una festa di 80 persone quanto si spende?</summary><p>Nell'esempio del video, un compleanno con 80 ospiti di cui 64 bevono alcolici, con 5 cocktail, un analcolico, 2 amari e birra, Barman PRO calcola 221 cocktail, 56 analcolici, 74 shot e 28 kg di ghiaccio, per un totale di circa 452 euro, cioè circa 5,66 euro a persona. I prezzi sono stime e si possono cambiare voce per voce.</p></details>
                 <details><summary>Funziona senza connessione?</summary><p>Sì. Si installa sul telefono come un'app e funziona anche offline, per esempio al supermercato quando il telefono non prende.</p></details>
                 <details><summary>Per chi è pensato?</summary><p>Per chi organizza una festa privata, come un compleanno, una laurea o un matrimonio, e per chi lavora nel settore: barman, catering e organizzatori di eventi.</p></details>
+                <details><summary>Funziona con Claude o con altri assistenti AI?</summary><p>Sì. Barman PRO è anche un connettore MCP: in Claude aggiungi un connettore personalizzato con l'indirizzo https://barmanpro.raccasamuele.it/mcp e chiedi in chat la lista della spesa per la tua festa. Il calcolo è lo stesso dell'app, è gratis e non serve un account. Per tenerlo veloce per tutti c'è un limite al numero di richieste.</p></details>
                 <details><summary>In quali lingue è disponibile?</summary><p>In sette lingue: italiano, inglese, spagnolo, francese, tedesco, portoghese e olandese. Si apre nella lingua del telefono.</p></details>
             </div>
         </div>
