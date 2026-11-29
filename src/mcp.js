@@ -25,6 +25,16 @@ const ORIGINE_APP = 'https://barmanpro.raccasamuele.it';
 const LINK_PREFISSO = 'v1.';
 const LINK_MAX = 4000;      // lo stesso tetto di bpValidaLink in app.js
 const PESO_MAX = 5;         // oltre, bpValidaLink scarta il drink
+const VOCI_MAX = 60;        // voci per menu: un evento vero ne ha una decina
+
+/* Limiti di chi chiama. Il server e' pubblico e senza login: questi tetti
+   tengono basso il costo di una richiesta e il numero di richieste.
+   I connettori di Claude chiamano dai server di Anthropic, quindi molti
+   utenti diversi arrivano dallo stesso IP: il tetto per IP va tenuto largo
+   (lo imposta wrangler.jsonc, binding MCP_LIMITE_IP), quello globale
+   (MCP_LIMITE_TUTTI) e' la rete di sicurezza contro chi martella. */
+const CORPO_MAX = 32 * 1024; // byte: la richiesta piu' grande sensata sta in 2-3 KB
+const LOTTO_MAX = 10;        // messaggi in un lotto JSON-RPC
 
 const ISTRUZIONI = [
     "Barman PRO calcola la lista della spesa e il budget per il bar di un evento: quanti litri e bottiglie comprare, ghiaccio, bicchieri, e quanto si spende.",
@@ -169,6 +179,7 @@ function leggiMenu(grezzo, elenco, tipo, avvisi, accettaSconosciuti) {
     const menu = {};
     if (grezzo == null) return menu;
     if (typeof grezzo !== 'object' || Array.isArray(grezzo)) throw new ErroreInput(`"${tipo}" deve essere un oggetto nome -> peso.`);
+    if (Object.keys(grezzo).length > VOCI_MAX) throw new ErroreInput(`"${tipo}" puo' avere al massimo ${VOCI_MAX} voci.`);
     for (const [nome, peso] of Object.entries(grezzo)) {
         let p = Number(peso);
         if (!isFinite(p) || p <= 0) throw new ErroreInput(`Il peso di "${nome}" deve essere un numero da 1 a ${PESO_MAX}.`);
@@ -461,19 +472,63 @@ const json = (corpo, status = 200) => new Response(corpo == null ? null : JSON.s
     status, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, CORS)
 });
 
-export async function gestisciMcp(request, origine = ORIGINE_APP) {
+/* Rate limit con i binding di Cloudflare (wrangler.jsonc). Senza binding
+   (test in Node, wrangler dev senza config) non limita. Se il servizio di
+   rate limit non risponde, lascia passare: meglio servire che rompersi. */
+async function superaLimite(request, env) {
+    if (!env) return false;
+    const ip = request.headers.get('CF-Connecting-IP') || 'sconosciuto';
+    try {
+        if (env.MCP_LIMITE_IP && !(await env.MCP_LIMITE_IP.limit({ key: 'ip:' + ip })).success) return true;
+        if (env.MCP_LIMITE_TUTTI && !(await env.MCP_LIMITE_TUTTI.limit({ key: 'tutti' })).success) return true;
+    } catch (e) { return false; }
+    return false;
+}
+
+const troppe = () => new Response(JSON.stringify(errore(null, -32000, 'Troppe richieste: riprova tra un minuto.')), {
+    status: 429,
+    headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60' }, CORS)
+});
+
+/* Legge il corpo fermandosi a CORPO_MAX, anche se Content-Length manca o mente. */
+async function leggiCorpo(request) {
+    const dichiarata = Number(request.headers.get('Content-Length'));
+    if (dichiarata > CORPO_MAX) return null;
+    if (!request.body) return '';
+    const lettore = request.body.getReader();
+    const pezzi = [];
+    let totale = 0;
+    for (;;) {
+        const { done, value } = await lettore.read();
+        if (done) break;
+        totale += value.byteLength;
+        if (totale > CORPO_MAX) { lettore.cancel().catch(() => {}); return null; }
+        pezzi.push(value);
+    }
+    const tutto = new Uint8Array(totale);
+    let pos = 0;
+    for (const p of pezzi) { tutto.set(p, pos); pos += p.byteLength; }
+    return new TextDecoder().decode(tutto);
+}
+
+export async function gestisciMcp(request, origine = ORIGINE_APP, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     /* Niente flusso SSE dal server: non c'e' niente da notificare. */
     if (request.method !== 'POST') {
         return new Response('Barman PRO MCP: usa POST con JSON-RPC.', { status: 405, headers: Object.assign({ Allow: 'POST, OPTIONS' }, CORS) });
     }
+    if (await superaLimite(request, env)) return troppe();
+
+    const testo = await leggiCorpo(request);
+    if (testo === null) return json(errore(null, -32600, `Richiesta troppo grande (massimo ${CORPO_MAX / 1024} KB)`), 413);
     let corpo;
-    try { corpo = await request.json(); }
+    try { corpo = JSON.parse(testo); }
     catch (e) { return json(errore(null, -32700, 'JSON non valido'), 400); }
 
     try {
         if (Array.isArray(corpo)) {
             if (!corpo.length) return json(errore(null, -32600, 'Lotto vuoto'), 400);
+            if (corpo.length > LOTTO_MAX) return json(errore(null, -32600, `Lotto troppo grande (massimo ${LOTTO_MAX} messaggi)`), 400);
             const risposte = corpo.map(m => gestisciMessaggio(m, origine)).filter(Boolean);
             return risposte.length ? json(risposte) : new Response(null, { status: 202, headers: CORS });
         }
